@@ -219,9 +219,11 @@ function drawStreetLevel(ctx, rect, era, pal, rng) {
 
 function drawTram(ctx, rect, era, pal, t = 0) {
   const w = rect.w * 0.42;
-  const h = rect.h * 0.155;
+  const h = rect.h * 0.15;
   const x = rect.x + rect.w * 0.29;
-  const y = rect.y + rect.h * 0.8 + Math.sin(t * 7) * 0.7; // idle sway on rails
+  // Raised a touch so the destination pill under the tram (drawTramLabel)
+  // clears the wheels, the road and the panel's bottom edge.
+  const y = rect.y + rect.h * 0.775 + Math.sin(t * 7) * 0.7; // idle sway on rails
   ctx.fillStyle = pal.tram;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
@@ -254,10 +256,10 @@ function drawTram(ctx, rect, era, pal, t = 0) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = INK;
   ctx.fillText('7', x + 16, y + h * 0.82 + 1);
-  ctx.font = '900 14px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = era === 'past' ? '#f2d492' : '#ffffff';
-  ctx.fillText(era === 'past' ? 'TRAM No. 7' : 'TRAM 7 · ELECTRIC', x + w / 2, y + h * 0.82);
+  // The tram's name is NOT painted here: a plant on the tram-centre slot
+  // (gramophone, rotary phone, penny-farthing) and its found ring sit
+  // exactly where a centred label would go. drawTramLabel paints it as a
+  // foreground destination pill under the tram instead, after the rings.
   // Pantograph to the wire, both centuries.
   ctx.strokeStyle = INK; ctx.lineWidth = 3;
   ctx.beginPath();
@@ -269,6 +271,23 @@ function drawTram(ctx, rect, era, pal, t = 0) {
     ctx.fillStyle = '#191922'; ctx.fill();
     ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
   }
+}
+
+// Foreground tram destination pill, centred under the tram between its
+// wheels and painted after plants and found rings, so no ring, plant or
+// passer-by can ever cover the tram's name in either century.
+function drawTramLabel(ctx, rect, era, pal) {
+  const label = era === 'past' ? 'TRAM No. 7' : 'TRAM 7 · ELECTRIC';
+  ctx.font = '900 13px system-ui, sans-serif';
+  const pw = ctx.measureText(label).width + 26;
+  const cx = rect.x + rect.w * 0.5;
+  const cy = rect.y + rect.h * 0.962;
+  ctx.beginPath(); ctx.roundRect(cx - pw / 2, cy - 11, pw, 22, 11);
+  ctx.fillStyle = pal.tram; ctx.fill();
+  ctx.lineWidth = 2.4; ctx.strokeStyle = pal.tramTrim; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = era === 'past' ? '#f2d492' : '#ffffff';
+  ctx.fillText(label, cx, cy + 1);
 }
 
 // Foreground shop labels: one opaque pill per building, text condensed
@@ -304,6 +323,11 @@ function drawShopSigns(ctx, rect, era, street, pal) {
 // era-true, so the pair stays near-identical and plants stay fair.
 function drawPerson(ctx, x, feetY, s, coat, hat, era, t, phase) {
   const bob = Math.sin(t * 2.2 + phase) * 1.1;
+  // Contact shadow: feet plant on the pavement instead of floating.
+  ctx.beginPath();
+  ctx.ellipse(x + 3 * s, feetY + 2, 13 * s, 3.6 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,12,24,0.34)';
+  ctx.fill();
   ctx.fillStyle = coat;
   ctx.beginPath();
   ctx.moveTo(x - 7 * s, feetY - 8 * s + bob);
@@ -544,6 +568,40 @@ function drawStreetLife(ctx, rect, era, street, pal, t) {
   ctx.ellipse(rect.x + rect.w * 0.85, base + 84, 44, 6.4, 0, 0, Math.PI * 2);
   ctx.fillStyle = past ? 'rgba(246,232,196,0.3)' : 'rgba(255,45,150,0.38)';
   ctx.fill();
+  // Foreground depth: the road darkens toward the viewer, the stall and
+  // crates throw contact shadows, and two cropped silhouettes (same
+  // spots, era hats) stand closest to the camera in the bottom corners,
+  // clear of every slot, label and the tram pill.
+  const shade = ctx.createLinearGradient(0, base + 30, 0, rect.y + rect.h);
+  shade.addColorStop(0, 'rgba(20,12,24,0)');
+  shade.addColorStop(1, 'rgba(20,12,24,0.30)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(rect.x, base + 30, rect.w, rect.y + rect.h - base - 30);
+  ctx.beginPath();
+  ctx.ellipse(stallX + stallW / 2 + 6, counterY + 21, stallW * 0.54, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(crateX + 34, base + 47, 46, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,12,24,0.36)';
+  ctx.fill();
+  for (const [fx, flip] of [[0.035, 1], [0.972, -1]]) {
+    const px = rect.x + rect.w * fx;
+    const py = rect.y + rect.h + 6;
+    ctx.fillStyle = past ? '#2c2018' : '#0d0d1c';
+    ctx.beginPath();
+    ctx.moveTo(px - 26 * flip, py);
+    ctx.quadraticCurveTo(px - 24 * flip, py - 34, px, py - 38);
+    ctx.quadraticCurveTo(px + 24 * flip, py - 34, px + 26 * flip, py);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py - 47, 11.5, 0, Math.PI * 2); ctx.fill();
+    if (past) { // bowler brim + dome
+      ctx.fillRect(px - 17, py - 56, 34, 4.6);
+      ctx.beginPath(); ctx.arc(px, py - 56, 10.5, Math.PI, 0); ctx.fill();
+    } else { // cap + headphone band, neon rim
+      ctx.beginPath(); ctx.arc(px, py - 50, 12, Math.PI, 0); ctx.fill();
+      ctx.fillRect(px + (flip > 0 ? 6 : -20), py - 54, 14, 4.4);
+      ctx.strokeStyle = 'rgba(55,230,255,0.8)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py - 47, 12.5, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+    }
+  }
 }
 
 function drawFoundRing(ctx, x, y, order, t) {
@@ -641,6 +699,7 @@ export function drawPanel(ctx, rect, era, game, t) {
     const p = slotPoint(rect, item.slot.nx, item.slot.ny);
     drawFoundRing(ctx, p.x, p.y, item.foundOrder, t);
   }
+  drawTramLabel(ctx, rect, era, pal);
   // Sparkle burst where the last plant was caught (feel, not information).
   if (game.fx) {
     for (const fx of game.fx) {

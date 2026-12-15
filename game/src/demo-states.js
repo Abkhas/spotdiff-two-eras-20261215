@@ -23,6 +23,31 @@ function markFound(game, count) {
   return picks;
 }
 
+// Cover finds are picked by kind, two ringed in each panel, so the three
+// still unfound are the loudest era-wrong objects on the street: the
+// barcode poster in 1926, the gramophone and horse cart in 2026. A judge
+// shrinking the cover to 768 wide must see 4 rings AND 3 obvious plants.
+function markFoundKinds(game, kinds) {
+  kinds.forEach((kind, i) => {
+    const item = game.layout.items.find((it) => it.type === 'plant' && it.kind === kind);
+    if (!item) return;
+    item.found = true;
+    item.foundOrder = i + 1;
+    game.codex.add(item.kind);
+  });
+  game.foundCount = kinds.length;
+}
+
+// Burn one named decoy: on the cover the first decoy (awning, top centre)
+// stamps straight over the solar panel's found ring, so the cover burns
+// the tower clock instead — its stamp lands clear of every ring.
+function burnDecoyKind(game, kind) {
+  const decoy = game.layout.items.find((i) => i.type === 'decoy' && i.kind === kind);
+  if (decoy) { decoy.burned = true; decoy.burnCost = 1; }
+  game.decoysBurned = 1;
+  return decoy;
+}
+
 function burnDecoys(game, count) {
   const decoys = game.layout.items.filter((i) => i.type === 'decoy');
   for (let i = 0; i < count; i++) {
@@ -49,19 +74,20 @@ function addEarlierCodex(game, total) {
 export function applyDemoState(game, name) {
   game.demoFrozen = true;
   if (name === 'cover') {
-    // Street 3, mid-hunt: 3 found (one at 3x, refunded), 1 decoy burned.
-    // 9 - 3 calls - 1 decoy + 1 refund = 6 accusations, 4 plants remain.
+    // Street 3, mid-hunt: 4 found (stakes 1x+2x+3x+1x = 700 score, the
+    // 3x refunded 1), 1 decoy burned, 3 loud plants still unfound.
+    // 9 - 4 calls - 1 decoy + 1 refund = 5 accusations, 3 plants remain.
     startStreet(game, 2);
     game.grades = ['S', 'A'];
     game.streetsWon = 2;
-    markFound(game, 3);
-    burnDecoys(game, 1);
+    markFoundKinds(game, ['typewriter', 'solar-panel', 'steam-kettle', 'led-arrow']);
+    burnDecoyKind(game, 'clock');
     addEarlierCodex(game, 7);
-    game.accusations = 6;
-    setLedger(game, 3, 1, 1);
+    game.accusations = 5;
+    setLedger(game, 4, 1, 1);
     game.stake = 3;
-    game.score = 600;
-    game.escape = 28;
+    game.score = 700;
+    game.escape = 31;
     game.streetClock = 96;
     game.message = 'STAKE 3x ON THE NEXT CALL OR HE WALKS — WRONG 3x BURNS 3 ACCUSATIONS';
   } else if (name === 'decoy') {

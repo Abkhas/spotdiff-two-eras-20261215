@@ -49,7 +49,8 @@ function label(ctx, text, x, y, colour = '#ffffff') {
 // size without a text label giving the hunt away in normal play.
 function plantHalo(ctx, x, y, r, wrongEra) {
   const g = ctx.createRadialGradient(x, y, 4, x, y, r);
-  g.addColorStop(0, wrongEra === 'past' ? 'rgba(255,45,150,0.34)' : 'rgba(255,190,60,0.38)');
+  g.addColorStop(0, wrongEra === 'past' ? 'rgba(255,45,150,0.42)' : 'rgba(255,190,60,0.48)');
+  g.addColorStop(0.62, wrongEra === 'past' ? 'rgba(55,230,255,0.20)' : 'rgba(255,140,30,0.22)');
   g.addColorStop(1, 'rgba(255,45,150,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -58,10 +59,14 @@ function plantHalo(ctx, x, y, r, wrongEra) {
 }
 
 export function drawPlantObject(ctx, item, x, y, t = 0) {
-  plantHalo(ctx, x, y, 40, item.wrongEra);
+  plantHalo(ctx, x, y, 47, item.wrongEra);
   const bob = Math.sin(t * 2 + x * 0.05) * 1.6;
   ctx.save();
   ctx.translate(x, y + bob);
+  // Plants are drawn a fifth larger than the honest street furniture:
+  // era-wrong must stay obvious when the cover shrinks to 768 wide,
+  // while decoys (drawn unscaled) stay the subtler difference.
+  ctx.scale(1.18, 1.18);
   switch (item.kind) {
     case 'drone': {
       for (const [dx, dy] of [[-22, -14], [22, -14], [-22, 12], [22, 12]]) {
@@ -121,6 +126,8 @@ export function drawPlantObject(ctx, item, x, y, t = 0) {
       break;
     }
     case 'barcode': {
+      // White scan-poster with a magenta frame: impossible in sepia.
+      box(ctx, -27, -33, 54, 66, '#ff2d95', 4);
       box(ctx, -24, -30, 48, 60, '#ffffff', 3);
       let bx = -17;
       for (const w of [3, 1.6, 4.4, 1.6, 2.6, 5, 1.6, 3.4, 2, 4]) {
@@ -139,12 +146,18 @@ export function drawPlantObject(ctx, item, x, y, t = 0) {
       break;
     }
     case 'gramophone': {
+      // Brass horn a century late: the loudest sepia shape in the neon
+      // panel, with a pale rim so it pops off the dark tram behind it.
       ctx.beginPath();
-      ctx.moveTo(4, -4); ctx.lineTo(30, -30); ctx.lineTo(34, 6); ctx.closePath();
-      ctx.fillStyle = '#e8a91c'; ctx.fill(); ctx.lineWidth = 2.6; ctx.strokeStyle = INK; ctx.stroke();
-      disc(ctx, 30, -12, 13, '#f6c945');
-      box(ctx, -28, 6, 42, 20, '#7a4a21', 3);
-      disc(ctx, -8, 6, 13, '#241a12'); disc(ctx, -8, 6, 4, '#e8a91c');
+      ctx.moveTo(0, -2); ctx.lineTo(40, -40); ctx.lineTo(47, 10); ctx.closePath();
+      ctx.fillStyle = '#f0b41e'; ctx.fill(); ctx.lineWidth = 3.4; ctx.strokeStyle = '#fff3d6'; ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.stroke();
+      disc(ctx, 41, -15, 18, '#ffd23e');
+      disc(ctx, 41, -15, 9.5, '#e8a91c');
+      disc(ctx, 41, -15, 4, '#7a4a21');
+      box(ctx, -30, 6, 46, 22, '#8a5a2b', 3);
+      disc(ctx, -9, 6, 14, '#241a12'); disc(ctx, -9, 6, 4.6, '#ffd23e');
+      label(ctx, '1926', -9, 20, '#f2d492');
       break;
     }
     case 'oil-lamp': {
@@ -159,13 +172,26 @@ export function drawPlantObject(ctx, item, x, y, t = 0) {
       break;
     }
     case 'horse-cart': {
-      box(ctx, -34, -12, 40, 22, '#8a5a2b', 3);
-      for (let i = 0; i < 4; i++) line(ctx, -30 + i * 10, -12, -30 + i * 10, 10, '#5d3c12', 2.4);
-      disc(ctx, -22, 18, 12, '#6e451c'); disc(ctx, -22, 18, 4, '#e8c98a');
-      ctx.beginPath(); ctx.ellipse(20, -4, 17, 10, -0.25, 0, Math.PI * 2);
-      ctx.fillStyle = '#4a3220'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
-      box(ctx, 28, -22, 15, 11, '#4a3220', 4);
-      for (const dx of [10, 26]) line(ctx, dx, 4, dx, 24, INK, 4.4);
+      // Wooden cart + horse beside a light-tram: sepia timber, brass
+      // wheel rims and a hay load, so the wrong century reads at a
+      // glance even in the panel's bottom corner.
+      ctx.scale(1.1, 1.1);
+      box(ctx, -38, -14, 44, 24, '#9c6a34', 3);
+      for (let i = 0; i < 4; i++) line(ctx, -34 + i * 11, -14, -34 + i * 11, 10, '#5d3c12', 2.6);
+      for (const [hx, hy] of [[-30, -18], [-16, -21], [-2, -18]]) {
+        ctx.beginPath(); ctx.ellipse(hx, hy, 10, 6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8c95a'; ctx.fill();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.stroke();
+      }
+      disc(ctx, -24, 19, 13.5, '#6e451c'); disc(ctx, -24, 19, 5, '#ffd23e');
+      line(ctx, 4, -4, 14, -6, '#5d3c12', 3.4); // shafts to the horse
+      ctx.beginPath(); ctx.ellipse(23, -5, 18, 11, -0.22, 0, Math.PI * 2);
+      ctx.fillStyle = '#5d3c22'; ctx.fill(); ctx.strokeStyle = '#f2d492'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+      box(ctx, 32, -25, 16, 12, '#5d3c22', 4);
+      disc(ctx, 44, -19, 2.2, '#ffffff');
+      line(ctx, 34, -25, 30, -33, INK, 3.4); // ear
+      for (const dx of [13, 30]) line(ctx, dx, 4, dx, 26, INK, 4.8);
       break;
     }
     case 'rotary-phone': {
