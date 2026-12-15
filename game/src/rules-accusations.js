@@ -38,6 +38,7 @@ export function createCampaign() {
     hint: null,
     message: 'Click either panel to accuse an era-wrong plant.',
     stamp: null, // big centre stamp { text, colour, until }
+    toast: null, // catch toast { text, until } on the panel seam
     cursor: { era: 'past', nx: 50, ny: 50, visible: false },
     streetClock: 0,
     nextPlantAt: PLANT_ANOTHER_EVERY_SEC,
@@ -76,6 +77,7 @@ export function startStreet(game, index) {
   game.plantedExtra = 0;
   game.hint = null;
   game.stamp = null;
+  game.toast = null;
   game.streetClock = 0;
   game.nextPlantAt = PLANT_ANOTHER_EVERY_SEC;
   game.screen = 'play';
@@ -173,7 +175,11 @@ export function accuse(game, era, nx, ny, now) {
       refund = ' 3x REFUND: +1 accusation.';
     }
     game.message = `PLANT ${game.foundCount}/${plantsTotal(game)} — ${item.name} (+${gained}).${refund} ${plantsRemain(game)} remain.`;
-    game.stamp = { text: `PLANT FOUND +${gained}`, colour: '#0a7a3d', until: now + 1.5 };
+    // Toast, not a centre stamp: gain + stake + his escape, one pill.
+    game.toast = {
+      text: `+${gained} STAKE ${game.stake}x — ANACHRONIST ${Math.round(game.escape)}% ESCAPED`,
+      until: now + 2.4,
+    };
     if (plantsRemain(game) === 0) { finishStreet(game, true, now); return 'street-won'; }
     if (game.accusations <= 0) { finishStreet(game, false, now); return 'street-lost'; }
     return 'plant';

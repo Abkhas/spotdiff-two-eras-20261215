@@ -89,7 +89,9 @@ export function applyDemoState(game, name) {
     game.score = 700;
     game.escape = 31;
     game.streetClock = 96;
-    game.message = 'STAKE 3x ON THE NEXT CALL OR HE WALKS — WRONG 3x BURNS 3 ACCUSATIONS';
+    game.message = 'STAKE 3x ON THE NEXT CALL OR HE WALKS — WRONG 3x BURNS 3';
+    // The catch just made, as the toast the player actually sees.
+    game.toast = { text: '+300 STAKE 3x — ANACHRONIST 31% ESCAPED', until: 1e9 };
   } else if (name === 'decoy') {
     // The second decoy just burned: stake locks at 1x in front of you.
     // 9 - 2 found - 2 decoys = 5 accusations, 5 plants remain.
@@ -105,7 +107,7 @@ export function applyDemoState(game, name) {
     game.score = 200;
     game.escape = 41;
     game.streetClock = 132;
-    game.message = `DECOY BURNED — ${decoy.name}. ${decoy.why} STAKE LOCKED 1x.`;
+    game.message = `DECOY BURNED — ${decoy.name}. STAKE LOCKED 1x.`;
     game.stamp = { text: 'DECOY BURNED', colour: '#c2261b', until: 1e9 };
   } else if (name === 'night') {
     // Night Bazaar, slow play punished: he planted an 8th plant.
@@ -131,7 +133,7 @@ export function applyDemoState(game, name) {
     };
     game.escape = 57;
     game.streetClock = 161;
-    game.message = 'HE PLANTED ANOTHER — 7 BECAME 8 PLANTS. STAKE 3x, CALL TRUE, OR HE WALKS';
+    game.message = 'HE PLANTED ANOTHER — 7 BECAME 8. STAKE 3x OR HE WALKS';
     // No centre stamp here: the headline carries it, and the exact-hint
     // ring + price pill must stay readable in this state.
   } else if (name === 'codex') {
@@ -149,7 +151,7 @@ export function applyDemoState(game, name) {
     game.escape = 35;
     game.streetClock = 84;
     game.overlay = 'codex';
-    game.message = 'CODEX TELLS HALVE HINT PRICES — KNOWLEDGE IS CURRENCY';
+    game.message = 'CODEX TELLS HALVE HINT PRICES';
   }
   game.demoFrozen = true;
   return game;

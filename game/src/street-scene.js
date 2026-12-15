@@ -11,28 +11,31 @@ const INK = '#1d1226';
 const BUILDING_W = [0.185, 0.205, 0.22, 0.195, 0.195];
 
 function eraPalette(era, sky) {
+  // Dusk in both centuries, always: 1926 is amber/terracotta, 2026 is
+  // indigo/magenta, and even a "day" street is late-afternoon gold so
+  // the pair shares one low sun. Night deepens the same hues.
   if (era === 'past') {
     return {
-      skyTop: sky === 'night' ? '#3a2c33' : sky === 'dusk' ? '#c98a4b' : '#e8cf9e',
-      skyBot: sky === 'night' ? '#6e4a3a' : sky === 'dusk' ? '#e8b878' : '#f6e8c4',
-      buildings: ['#b98a5e', '#a87a52', '#c49a68', '#9c7050', '#b3855c'],
-      roofs: '#5d4030',
-      windows: sky === 'day' ? '#5d6e72' : '#ffd98a',
-      road: '#8a7358', pavement: '#c2a87e',
-      tram: '#7d4a32', tramTrim: '#e8d9ae',
+      skyTop: sky === 'night' ? '#33222e' : sky === 'dusk' ? '#8a4a3a' : '#c47a44',
+      skyMid: sky === 'night' ? '#5e3a34' : sky === 'dusk' ? '#d98a4e' : '#e8a860',
+      skyBot: sky === 'night' ? '#8a5a3e' : sky === 'dusk' ? '#f2c078' : '#f6d492',
+      buildings: ['#b57a4e', '#9c6242', '#c08a58', '#8f5a40', '#a8744c'],
+      roofs: '#4a2e22',
+      windows: '#ffd98a',
+      road: '#6e5138', pavement: '#b08a5e',
+      tram: '#7d4a32', tramTrim: '#f2d492',
       sign: '#4a3620', signText: '#f2d492',
-      lamp: '#ffca6a', figure: '#3a2a20',
+      lamp: '#ffca6a', figure: '#33241a',
     };
   }
   return {
-    skyTop: sky === 'night' ? '#0b1030' : sky === 'dusk' ? '#2a1a5e' : '#3a7bd5',
-    skyBot: sky === 'night' ? '#2a1450' : sky === 'dusk' ? '#8f2a6e' : '#bfe8f8',
-    buildings: sky === 'day'
-      ? ['#4a4a72', '#555582', '#42426e', '#5c5488', '#4e4e78']
-      : ['#2c2c4a', '#35355c', '#28284a', '#3a3260', '#2e2e52'],
-    roofs: '#17172c',
-    windows: sky === 'day' ? '#bfe8ff' : '#ffe98a',
-    road: '#23233a', pavement: '#3a3a5c',
+    skyTop: sky === 'night' ? '#070b28' : sky === 'dusk' ? '#1c1448' : '#2a2a6e',
+    skyMid: sky === 'night' ? '#1c1448' : sky === 'dusk' ? '#5e2060' : '#7c2d6e',
+    skyBot: sky === 'night' ? '#3a1a52' : sky === 'dusk' ? '#c24a6e' : '#e87a5e',
+    buildings: ['#2e2a52', '#3a3264', '#282448', '#42386e', '#322c5a'],
+    roofs: '#121024',
+    windows: '#ffe98a',
+    road: '#1c1c34', pavement: '#34345a',
     tram: '#123a6e', tramTrim: '#37e6ff',
     sign: '#101018', signText: '#37e6ff',
     lamp: '#aef4ff', figure: '#0d0d1c',
@@ -40,17 +43,25 @@ function eraPalette(era, sky) {
 }
 
 function drawSky(ctx, rect, era, street, pal, rng) {
-  const g = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h * 0.76);
+  const g = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h * 0.78);
   g.addColorStop(0, pal.skyTop);
+  g.addColorStop(0.55, pal.skyMid);
   g.addColorStop(1, pal.skyBot);
   ctx.fillStyle = g;
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-  // Sun or moon, same place in both centuries.
+  // Sun or moon, same place in both centuries, with a dusk halo so the
+  // light source is visible, not just a disc.
   const sx = rect.x + rect.w * 0.86;
   const sy = rect.y + rect.h * 0.13;
+  const halo = ctx.createRadialGradient(sx, sy, 4, sx, sy, 86);
+  halo.addColorStop(0, era === 'past' ? 'rgba(255,196,96,0.85)' : 'rgba(255,150,110,0.7)');
+  halo.addColorStop(0.45, era === 'past' ? 'rgba(255,160,70,0.32)' : 'rgba(255,45,150,0.26)');
+  halo.addColorStop(1, 'rgba(255,160,70,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(sx, sy, 86, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath();
   ctx.arc(sx, sy, street.sky === 'day' ? 24 : 17, 0, Math.PI * 2);
-  ctx.fillStyle = era === 'past' ? '#f6d98a' : street.sky === 'day' ? '#fff3a6' : '#e8f4ff';
+  ctx.fillStyle = street.sky === 'night' ? '#eef2e2' : era === 'past' ? '#ffdf9a' : '#ffc08a';
   ctx.fill();
   ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
   if (street.sky === 'night') {
@@ -62,7 +73,7 @@ function drawSky(ctx, rect, era, street, pal, rng) {
     }
   }
   // Clouds drift identically; only their colour belongs to the era.
-  ctx.fillStyle = era === 'past' ? 'rgba(246,232,196,0.75)' : 'rgba(220,240,255,0.55)';
+  ctx.fillStyle = era === 'past' ? 'rgba(250,214,160,0.8)' : 'rgba(255,170,190,0.5)';
   for (const [cx, cy, s] of [[0.18, 0.1, 1], [0.52, 0.07, 0.75], [0.7, 0.2, 0.6]]) {
     const px = rect.x + rect.w * cx;
     const py = rect.y + rect.h * cy;
@@ -194,11 +205,11 @@ function drawStreetLevel(ctx, rect, era, pal, rng) {
     const top = rect.y + rect.h * 0.52;
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(lx, paveY + 6); ctx.lineTo(lx, top); ctx.stroke();
-    const glow = ctx.createRadialGradient(lx, top - 8, 2, lx, top - 8, 34);
+    const glow = ctx.createRadialGradient(lx, top - 8, 2, lx, top - 8, 48);
     glow.addColorStop(0, era === 'past' ? 'rgba(255,202,106,0.8)' : 'rgba(120,240,255,0.75)');
     glow.addColorStop(1, 'rgba(255,202,106,0)');
     ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(lx, top - 8, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(lx, top - 8, 48, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(lx, top - 8, 9, 0, Math.PI * 2);
     ctx.fillStyle = pal.lamp; ctx.fill();
     ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
@@ -280,7 +291,8 @@ function drawTramLabel(ctx, rect, era, pal) {
   const label = era === 'past' ? 'TRAM No. 7' : 'TRAM 7 · ELECTRIC';
   ctx.font = '900 13px system-ui, sans-serif';
   const pw = ctx.measureText(label).width + 26;
-  const cx = rect.x + rect.w * 0.5;
+  // Offset away from the centre seam: the catch toast sits there.
+  const cx = rect.x + rect.w * (era === 'past' ? 0.34 : 0.66);
   const cy = rect.y + rect.h * 0.962;
   ctx.beginPath(); ctx.roundRect(cx - pw / 2, cy - 11, pw, 22, 11);
   ctx.fillStyle = pal.tram; ctx.fill();
@@ -662,6 +674,25 @@ function drawHintPill(ctx, x, y, label) {
   ctx.fillText(label, x, y + 1);
 }
 
+// Dusk grade over the built street only (before decoys, plants, shop
+// labels and rings): a warm horizon wash, cool top shade and a soft
+// vignette. The things you must spot stay ungraded and pop against it.
+function drawDuskGrade(ctx, rect, era) {
+  const wash = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h);
+  wash.addColorStop(0, era === 'past' ? 'rgba(70,36,60,0.20)' : 'rgba(10,8,48,0.28)');
+  wash.addColorStop(0.55, 'rgba(0,0,0,0)');
+  wash.addColorStop(0.82, era === 'past' ? 'rgba(255,150,60,0.14)' : 'rgba(255,45,150,0.12)');
+  wash.addColorStop(1, 'rgba(16,8,28,0.34)');
+  ctx.fillStyle = wash;
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+  const cx = rect.x + rect.w / 2; const cy = rect.y + rect.h * 0.46;
+  const vig = ctx.createRadialGradient(cx, cy, rect.w * 0.34, cx, cy, rect.w * 0.78);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(12,6,24,0.36)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+}
+
 export function drawPanel(ctx, rect, era, game, t) {
   const street = game.layout.street;
   const pal = eraPalette(era, street.sky);
@@ -674,6 +705,7 @@ export function drawPanel(ctx, rect, era, game, t) {
   drawStreetLevel(ctx, rect, era, pal, rng);
   drawTram(ctx, rect, era, pal, t);
   drawStreetLife(ctx, rect, era, street, pal, t);
+  drawDuskGrade(ctx, rect, era);
   // Decoys first (honest in both panels), then plants on their wrong side.
   for (const item of game.layout.items) {
     if (item.type !== 'decoy') continue;

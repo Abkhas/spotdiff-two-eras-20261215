@@ -5,19 +5,21 @@
 export const BOARD = { w: 1024, h: 640 };
 export const TOP_BAR = { x: 0, y: 0, w: 1024, h: 54 };
 export const HEADLINE = { x: 0, y: 54, w: 1024, h: 30 };
-export const PANEL_LEFT = { x: 8, y: 88, w: 498, h: 408 };
-export const PANEL_RIGHT = { x: 518, y: 88, w: 498, h: 408 };
-export const CHIP_ROW = { x: 8, y: 502, w: 1008, h: 62 };
-export const FOOTER = { x: 0, y: 568, w: 1024, h: 72 };
+export const PANEL_LEFT = { x: 8, y: 88, w: 498, h: 442 };
+export const PANEL_RIGHT = { x: 518, y: 88, w: 498, h: 442 };
+export const CHIP_ROW = { x: 8, y: 536, w: 1008, h: 60 };
+export const FOOTER = { x: 0, y: 600, w: 1024, h: 40 };
 
-// Six priced option chips under the panels, numbered like a betting slip.
+// Six priced options, drawn as TWO merged bars (stake | hints+codex) so
+// the eye reads two decisions, not six boxes. Rects stay separate so
+// every segment is still its own click target, numbered 1-6.
 export const CHIPS = [
-  { id: 'stake1', n: 1, x: 8, y: 502, w: 158, h: 62 },
-  { id: 'stake2', n: 2, x: 172, y: 502, w: 158, h: 62 },
-  { id: 'stake3', n: 3, x: 336, y: 502, w: 176, h: 62 },
-  { id: 'hintq', n: 4, x: 518, y: 502, w: 158, h: 62 },
-  { id: 'hinte', n: 5, x: 682, y: 502, w: 158, h: 62 },
-  { id: 'codex', n: 6, x: 846, y: 502, w: 170, h: 62 },
+  { id: 'stake1', n: 1, x: 8, y: 536, w: 168, h: 60 },
+  { id: 'stake2', n: 2, x: 176, y: 536, w: 168, h: 60 },
+  { id: 'stake3', n: 3, x: 344, y: 536, w: 168, h: 60 },
+  { id: 'hintq', n: 4, x: 518, y: 536, w: 166, h: 60 },
+  { id: 'hinte', n: 5, x: 684, y: 536, w: 166, h: 60 },
+  { id: 'codex', n: 6, x: 850, y: 536, w: 166, h: 60 },
 ];
 
 export function panelForEra(era) {

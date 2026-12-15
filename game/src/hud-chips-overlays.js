@@ -58,42 +58,69 @@ export function drawAnachronist(ctx, x, y, s = 1) {
   ctx.restore();
 }
 
+// Found pips: one per plant, filled in stake-tier colours (green 1x,
+// cyan 2x, gold 3x, magenta the refunded call), hollow while still
+// hidden. The count reads at contact-sheet size with no sentence.
+const PIP_COLOURS = ['#3ddc84', '#37e6ff', '#ffd23e', '#ff2d95', '#3ddc84', '#37e6ff', '#ffd23e', '#ff2d95'];
+function drawFoundPips(ctx, game, cx, cy) {
+  const total = plantsTotal(game);
+  const gap = 21;
+  const x0 = cx - ((total - 1) * gap) / 2;
+  for (let i = 0; i < total; i++) {
+    const x = x0 + i * gap;
+    ctx.beginPath(); ctx.arc(x, cy, 7.5, 0, Math.PI * 2);
+    if (i < game.foundCount) {
+      ctx.fillStyle = PIP_COLOURS[i % PIP_COLOURS.length]; ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    } else {
+      ctx.fillStyle = '#241430'; ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#8a76a0'; ctx.stroke();
+    }
+  }
+}
+
 export function drawTopBar(ctx, game) {
   ctx.fillStyle = '#17101f';
   ctx.fillRect(TOP_BAR.x, TOP_BAR.y, TOP_BAR.w, TOP_BAR.h);
-  text(ctx, 'TWO ERAS, ONE STREET', 12, 17, 18, PAPER, 'left');
-  text(ctx, `SCORE ${game.score} · ST ${game.streetIndex + 1}/10 · ${STREETS[game.streetIndex].name}`,
-    12, 41, 12, GOLD, 'left');
-  // The giant remain counter, then the ledger that proves it: every
-  // accusation spent or refunded, so the arithmetic checks itself.
-  // 9 − found calls − decoy burns − misses + 3x refunds = accusations left.
+  text(ctx, 'TWO ERAS, ONE STREET', 12, 16, 18, PAPER, 'left');
+  const clock = Math.floor(game.streetClock);
+  const mm = String(Math.floor(clock / 60));
+  const ss = String(clock % 60).padStart(2, '0');
+  // Labelled timer, same line as score: TIME is a cost (he plants
+  // another), so it is named, never a bare clock in a corner.
+  text(ctx, `SCORE ${game.score} · STREET ${game.streetIndex + 1}/10 · TIME ${mm}:${ss}`,
+    12, 41, 13, GOLD, 'left');
+  // The giant remain counter, pips beneath it. No ledger sentence:
+  // FOUND 4/7 + pips + accusations left is the whole arithmetic.
   const remain = plantsRemain(game);
   ctx.font = '900 37px system-ui, sans-serif';
   const numW = ctx.measureText(String(remain)).width;
   ctx.font = '900 27px system-ui, sans-serif';
   const wordW = ctx.measureText(' PLANTS REMAIN').width;
   const startX = 524 - (numW + wordW) / 2;
-  text(ctx, String(remain), startX, 20, 37, GOLD, 'left');
-  text(ctx, ' PLANTS REMAIN', startX + numW, 22, 27, '#ffffff', 'left');
-  const led = game.ledger || { plantCalls: game.foundCount, decoyBurn: game.decoysBurned, missBurn: 0, refunds: 0 };
-  const parts = [`FOUND ${game.foundCount}/${plantsTotal(game)}`, `9 −${led.plantCalls} CALLS`];
-  if (led.decoyBurn) parts.push(`−${led.decoyBurn} DECOY`);
-  if (led.missBurn) parts.push(`−${led.missBurn} MISS`);
-  if (led.refunds) parts.push(`+${led.refunds} REFUND`);
-  parts.push(`= ${game.accusations} ACC LEFT`);
-  fitText(ctx, parts.join(' '), 524, 44, 528, 14.5, CYAN);
-  // Rival chip + escape meter.
-  panelBox(ctx, 796, 5, 220, 44, '#241430', PINK, 9);
-  drawAnachronist(ctx, 822, 30, 0.72);
-  text(ctx, 'THE ANACHRONIST', 842, 16, 13.5, '#ffffff', 'left');
+  text(ctx, String(remain), startX, 19, 37, GOLD, 'left');
+  text(ctx, ' PLANTS REMAIN', startX + numW, 21, 27, '#ffffff', 'left');
+  text(ctx, `FOUND ${game.foundCount}/${plantsTotal(game)}`, 524 - 118, 43, 14, CYAN, 'right');
+  drawFoundPips(ctx, game, 524, 43);
+  text(ctx, `${game.accusations} ACC LEFT`, 524 + 118, 43, 14, GOLD, 'left');
+  // Rival chip + labelled escape bar with end ticks.
+  panelBox(ctx, 758, 5, 258, 44, '#241430', PINK, 9);
+  drawAnachronist(ctx, 782, 30, 0.72);
+  text(ctx, 'THE ANACHRONIST', 802, 15, 13.5, '#ffffff', 'left');
+  text(ctx, 'ESCAPE', 802, 34, 11, '#ff8ac2', 'left');
   ctx.fillStyle = '#3a2448';
-  ctx.beginPath(); ctx.roundRect(842, 27, 162, 13, 6); ctx.fill();
-  const escW = Math.max(0, Math.min(162, (game.escape / 100) * 162));
-  ctx.fillStyle = game.escape > 66 ? RED : game.escape > 40 ? '#ffb01e' : PINK;
+  ctx.beginPath(); ctx.roundRect(854, 27, 112, 13, 6); ctx.fill();
+  const escW = Math.max(0, Math.min(112, (game.escape / 100) * 112));
+  const escGrad = ctx.createLinearGradient(854, 0, 966, 0);
+  escGrad.addColorStop(0, PINK); escGrad.addColorStop(0.65, '#ffb01e'); escGrad.addColorStop(1, RED);
+  ctx.fillStyle = escGrad;
   if (escW > 4) {
-    ctx.beginPath(); ctx.roundRect(842, 27, escW, 13, 6); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(854, 27, escW, 13, 6); ctx.fill();
   }
-  text(ctx, `ESCAPE ${Math.round(game.escape)}%`, 923, 34, 11, '#ffffff');
+  // Marker tick at the current value, so the bar reads as a gauge.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(854 + escW - 1.5, 25, 3, 17);
+  text(ctx, `${Math.round(game.escape)}%`, 972, 34, 14, '#ffffff', 'left');
 }
 
 export function drawHeadline(ctx, game) {
@@ -112,15 +139,19 @@ function chipLines(game, chip) {
   switch (chip.id) {
     case 'stake1': return ['STAKE 1x', '+100 · WRONG −1'];
     case 'stake2': return ['STAKE 2x', '+200 · WRONG −2'];
-    case 'stake3': return ['STAKE 3x', '+300 +REFUND · WRONG −3'];
-    case 'hintq': return ['QUADRANT HINT', `${q} SCORE [Q]`];
-    case 'hinte': return ['EXACT HINT', `${e} SCORE [E]`];
-    case 'codex': return [`CODEX ${game.codex.size}/16 TELLS`, 'HINTS HALF [C] · MAP [M]'];
+    case 'stake3': return ['STAKE 3x', '+300 +REFUND · −3'];
+    case 'hintq': return [`HINT ${q} [Q]`, 'QUADRANT'];
+    case 'hinte': return [`HINT ${e} [E]`, 'EXACT RING'];
+    case 'codex': return [`CODEX ${game.codex.size}/16`, 'TELLS · MAP [M]'];
     default: return ['', ''];
   }
 }
 
 export function drawChips(ctx, game) {
+  // Two merged bars: STAKE (1-3) | HINTS + CODEX (4-6). One outline per
+  // bar, thin dividers inside, the selected stake segment filled.
+  panelBox(ctx, 8, 536, 504, 60, '#241430', CYAN, 12);
+  panelBox(ctx, 518, 536, 498, 60, '#241430', CYAN, 12);
   for (const chip of CHIPS) {
     const isStake = chip.id.startsWith('stake');
     const stakeVal = isStake ? Number(chip.id.slice(5)) : 0;
@@ -128,45 +159,41 @@ export function drawChips(ctx, game) {
     const locked = isStake && stakeVal > 1 && stakeLocked(game);
     const poor = (chip.id === 'hintq' && game.score < hintPrice(game, 'quadrant'))
       || (chip.id === 'hinte' && game.score < hintPrice(game, 'exact'));
-    panelBox(ctx, chip.x, chip.y, chip.w, chip.h,
-      selected ? '#7c2d4e' : '#241430',
-      selected ? GOLD : locked || poor ? '#5a4a66' : CYAN, 10);
-    // Number badge, betting-slip style.
-    ctx.beginPath(); ctx.arc(chip.x + 17, chip.y + 17, 12, 0, Math.PI * 2);
-    ctx.fillStyle = selected ? GOLD : CYAN; ctx.fill();
-    ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
-    text(ctx, String(chip.n), chip.x + 17, chip.y + 18, 15, INK);
-    const [l1, l2] = chipLines(game, chip);
-    fitText(ctx, locked ? `${l1} LOCKED` : l1, chip.x + chip.w / 2 + 8, chip.y + 19,
-      chip.w - 42, 17, locked || poor ? '#9a8aa8' : '#ffffff');
-    fitText(ctx, l2, chip.x + chip.w / 2, chip.y + 44, chip.w - 14, 13.5,
-      selected ? GOLD : '#cdbfe0');
-    if (locked) {
-      ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    if (selected) {
+      ctx.beginPath(); ctx.roundRect(chip.x + 3, chip.y + 3, chip.w - 6, chip.h - 6, 9);
+      ctx.fillStyle = '#7c2d4e'; ctx.fill();
+      ctx.lineWidth = 2.6; ctx.strokeStyle = GOLD; ctx.stroke();
+    }
+    // Divider between segments of the same bar (not at the bar ends).
+    if (chip.n !== 1 && chip.n !== 4) {
+      ctx.strokeStyle = 'rgba(55,230,255,0.35)'; ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(chip.x + 8, chip.y + chip.h - 8);
-      ctx.lineTo(chip.x + chip.w - 8, chip.y + 8);
+      ctx.moveTo(chip.x, chip.y + 9); ctx.lineTo(chip.x, chip.y + chip.h - 9);
       ctx.stroke();
     }
+    ctx.beginPath(); ctx.arc(chip.x + 19, chip.y + 20, 11, 0, Math.PI * 2);
+    ctx.fillStyle = selected ? GOLD : CYAN; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+    text(ctx, String(chip.n), chip.x + 19, chip.y + 21, 14, INK);
+    const [l1, l2] = chipLines(game, chip);
+    fitText(ctx, l1, chip.x + chip.w / 2 + 10, chip.y + 20,
+      chip.w - 48, 17, locked || poor ? '#9a8aa8' : '#ffffff');
+    fitText(ctx, locked ? 'LOCKED · 2 DECOYS' : l2, chip.x + chip.w / 2, chip.y + 45,
+      chip.w - 14, 13.5, locked ? RED : selected ? GOLD : '#cdbfe0');
   }
+  // Bar captions, tiny, in the seam above each bar is too fussy; the
+  // segment labels carry it. (Stake vs hints is colour + position.)
 }
 
 export function drawFooter(ctx, game) {
   ctx.fillStyle = '#17101f';
   ctx.fillRect(FOOTER.x, FOOTER.y, FOOTER.w, FOOTER.h);
+  // One line only: scale + the negative-EV warning. No controls line
+  // on the cover (title screen + aria label carry the keys); won/lost
+  // lives on the end overlay, found/time in the top bar.
   fitText(ctx,
-    '10 STREETS · 7 PLANTS vs 9 ACCUSATIONS · 6 DECOYS A STREET · CODEX TELLS HALVE HINTS · SLOW PLAY = HE PLANTS ANOTHER',
-    512, FOOTER.y + 17, 1010, 16.5, PAPER);
-  fitText(ctx,
-    'CLICK EITHER PANEL TO ACCUSE · KEYS 1/2/3 STAKE · Q/E HINTS · C CODEX · M MAP · ARROWS+ENTER CALL · P PAUSE · BLIND CLICKING = NEGATIVE-EV',
-    512, FOOTER.y + 42, 1010, 14.5, GOLD);
-  const clock = Math.floor(game.streetClock);
-  const mm = String(Math.floor(clock / 60));
-  const ss = String(clock % 60).padStart(2, '0');
-  text(ctx, `FOUND ${game.foundCount}/${plantsTotal(game)} · ${mm}:${ss}`,
-    1012, FOOTER.y + 62, 12, CYAN, 'right');
-  text(ctx, `WON ${game.streetsWon} · LOST ${game.streetsLost}/3 — LOSE 3 AND HE WALKS`,
-    12, FOOTER.y + 62, 12, '#cdbfe0', 'left');
+    `10 STREETS · 7 PLANTS vs 9 ACCUSATIONS · 6 DECOYS · WON ${game.streetsWon} LOST ${game.streetsLost}/3 · BLIND CLICKING = NEGATIVE-EV`,
+    512, FOOTER.y + 21, 1010, 17.5, PAPER);
 }
 
 export function drawStamp(ctx, game, now) {
@@ -183,7 +210,7 @@ export function drawStamp(ctx, game, now) {
 
 function dimBoard(ctx) {
   ctx.fillStyle = 'rgba(16,10,24,0.72)';
-  ctx.fillRect(0, 84, 1024, 484);
+  ctx.fillRect(0, 84, 1024, 452);
 }
 
 export function drawTitleOverlay(ctx, game) {
@@ -194,14 +221,12 @@ export function drawTitleOverlay(ctx, game) {
   fitText(ctx, '10 STREETS · 7 PLANTS vs 9 ACCUSATIONS · STAKE 3x OR HE WALKS',
     512, 286, 560, 17, GOLD);
   const lines = [
-    'The Anachronist smuggles objects across a century:',
-    'a drone in 1926, a gramophone in 2026. Click either',
-    'panel to accuse. Decoys changed honestly — burning',
-    'one costs budget, and two lock your stake at 1x.',
-    'Every call costs 1 accusation. Wrong 3x burns 3.',
-    'Blind clicking is strictly negative-EV.',
+    'A drone in 1926. A gramophone in 2026.',
+    'Click either panel to accuse the plant.',
+    'Decoys changed honestly — two lock stake at 1x.',
+    'Wrong 3x burns 3. Blind clicking is negative-EV.',
   ];
-  lines.forEach((l, i) => text(ctx, l, 512, 322 + i * 24, 16.5, '#e8def2', 'center', 700));
+  lines.forEach((l, i) => text(ctx, l, 512, 330 + i * 27, 17, '#e8def2', 'center', 700));
   panelBox(ctx, 362, 466 - 22, 300, 0 + 0, '#1d1226', '#1d1226', 1);
   text(ctx, 'CLICK OR PRESS ENTER TO HUNT', 512, 478, 18, GREEN);
 }
@@ -264,11 +289,34 @@ export function drawEndOverlay(ctx, game) {
     512, 420, 18, GREEN);
 }
 
+// Toast after a catch: the gain, the stake that earned it, and how far
+// he has escaped, in one pill on the seam between the panels. It
+// replaces a sentence in the headline for the moment that matters.
+export function drawToast(ctx, game, now) {
+  if (!game.toast || now > game.toast.until) return;
+  ctx.font = '900 17px system-ui, sans-serif';
+  const w = ctx.measureText(game.toast.text).width + 44;
+  const cx = 512; const cy = 516;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+  panelBox(ctx, cx - w / 2, cy - 17, w, 34, 'rgba(23,16,31,0.94)', GREEN, 17);
+  ctx.restore();
+  const sp = game.toast.text.indexOf(' ');
+  const gain = game.toast.text.slice(0, sp);
+  const rest = game.toast.text.slice(sp);
+  ctx.font = '900 17px system-ui, sans-serif';
+  const gainW = ctx.measureText(gain).width;
+  const restW = ctx.measureText(rest).width;
+  text(ctx, gain, cx - (gainW + restW) / 2, cy + 1, 17, GOLD, 'left');
+  text(ctx, rest, cx - (gainW + restW) / 2 + gainW, cy + 1, 17, '#ffffff', 'left');
+}
+
 export function drawHud(ctx, game, now) {
   drawTopBar(ctx, game);
   drawHeadline(ctx, game);
   drawChips(ctx, game);
   drawFooter(ctx, game);
+  drawToast(ctx, game, now);
   drawStamp(ctx, game, now);
   if (game.screen === 'title') drawTitleOverlay(ctx, game);
   else if (game.overlay === 'codex' || game.overlay === 'map') drawCodexMapOverlay(ctx, game);
