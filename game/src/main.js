@@ -10,7 +10,7 @@ import {
 import { drawPanel } from './street-scene.js';
 import { drawHud } from './hud-chips-overlays.js';
 import { attachInput } from './input-keys-mouse.js';
-import { playEvent } from './sound-webaudio.js';
+import { playEvent, startAmbience } from './sound-webaudio.js';
 import { applyDemoState } from './demo-states.js';
 
 const canvas = document.getElementById('game');
@@ -45,7 +45,7 @@ function announce() {
 }
 
 const verbs = {
-  anyGesture() {},
+  anyGesture() { startAmbience(); },
   startCampaign() {
     restartCampaign(game);
     playEvent('stake');
@@ -64,7 +64,7 @@ const verbs = {
   openMap() { if (game.screen === 'play') game.overlay = 'map'; },
   chip(id) {
     if (id.startsWith('stake')) {
-      if (setStake(game, Number(id.slice(5)))) playEvent('stake');
+      if (setStake(game, Number(id.slice(5)))) playEvent('stake', game.stake);
     } else if (id === 'hintq') {
       playEvent(buyHint(game, 'quadrant') === 'hint' ? 'hint' : 'miss');
     } else if (id === 'hinte') {

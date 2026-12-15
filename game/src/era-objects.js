@@ -237,19 +237,20 @@ export function drawPlantObject(ctx, item, x, y, t = 0) {
 }
 
 // Decoys: the same honest object, dressed by its own century.
-export function drawDecoyObject(ctx, item, era, x, y) {
+export function drawDecoyObject(ctx, item, era, x, y, t = 0) {
   const past = era === 'past';
   ctx.save();
   ctx.translate(x, y);
   switch (item.kind) {
     case 'flag': {
+      const wave = Math.sin(t * 3.2 + x * 0.04) * 3.4;
       line(ctx, -16, 28, -16, -30, INK, 4);
       ctx.beginPath();
-      ctx.moveTo(-16, -30); ctx.quadraticCurveTo(4, -38, 28, -28);
-      ctx.quadraticCurveTo(4, -20, -16, -14); ctx.closePath();
+      ctx.moveTo(-16, -30); ctx.quadraticCurveTo(4, -38 + wave, 28, -28 + wave);
+      ctx.quadraticCurveTo(4, -20 + wave, -16, -14); ctx.closePath();
       ctx.fillStyle = past ? '#a33b32' : '#123a9e'; ctx.fill();
       ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
-      disc(ctx, 4, -26, 6, past ? '#f2d492' : '#37e6ff');
+      disc(ctx, 4, -26 + wave * 0.7, 6, past ? '#f2d492' : '#37e6ff');
       break;
     }
     case 'clock': {
@@ -286,11 +287,16 @@ export function drawDecoyObject(ctx, item, era, x, y) {
       break;
     }
     case 'tree': {
-      line(ctx, 0, 30, 0, -2, '#5d3c12', 7);
+      const sway = Math.sin(t * 1.4 + x * 0.03) * 1.8;
+      line(ctx, 0, 30, sway * 0.4, -2, '#5d3c12', 7);
       const r = past ? 17 : 27;
-      disc(ctx, -r * 0.55, -12, r * 0.72, past ? '#7d8b5a' : '#1e9e6a');
-      disc(ctx, r * 0.55, -12, r * 0.72, past ? '#93a468' : '#27c47e');
-      disc(ctx, 0, -26, r * 0.8, past ? '#86965e' : '#22b573');
+      disc(ctx, -r * 0.55 + sway, -12, r * 0.72, past ? '#7d8b5a' : '#1e9e6a');
+      disc(ctx, r * 0.55 + sway, -12, r * 0.72, past ? '#93a468' : '#27c47e');
+      disc(ctx, sway, -26, r * 0.8, past ? '#86965e' : '#22b573');
+      // Fruit in 1926, fairy lights in 2026 — same branch points.
+      for (const [dx, dy] of [[-12, -18], [10, -22], [0, -8], [16, -10], [-16, -6]]) {
+        disc(ctx, dx + sway, dy, 2.8, past ? '#c2504a' : '#ffd23e');
+      }
       break;
     }
     case 'bunting': {

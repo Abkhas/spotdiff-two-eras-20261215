@@ -9,13 +9,15 @@ The same street in **1926 sepia** and **2026 neon** — identical buildings, tra
 **One rule, learned in ten seconds:** every call costs 1 of your **9 accusations**. Stake **1x / 2x / 3x** before the call — a correct 3x pays +300 and refunds 1 accusation; a wrong 3x burns 3. Burning two decoys locks your stake at 1x. Blind clicking is strictly negative-EV.
 
 - **10 streets**, day/dusk/night, each graded S/A/B/C into Score.
-- **Codex tells:** catching a plant kind records its tell (16 total) and halves hint prices — quadrant hint and exact hint are Score-priced.
+- **Codex tells:** catching a plant kind records its tell (16 total) and halves hint prices — quadrant hint and exact hint are Score-priced, drawn as a dashed gold ring with its price pill.
+- **The ledger proves the counter:** the top bar prints `9 − calls − decoy burns − misses + refunds = accusations left` under the giant plants-remain counter. A burned decoy is greyed, slashed and stamped `✕ DECOY −N` — never a ring; a found plant is a green numbered ring.
+- **A lived-in street:** market stall, crowd with bags and a dog, pigeons, string lights, blade signs and a rooftop mast (telegraph pole in 1926, 5G mast in 2026) share identical positions in both centuries; shop labels are foreground pills that always read in full.
 - **Slow play is punished:** every 75 seconds he plants another (7 → 8 → …) and the escape meter climbs. Lose 3 streets and he walks.
 - Keyboard + mouse (arrows + Enter accuse, 1/2/3 stake, Q/E hints, C codex, M map, P pause), WebAudio feedback, fully offline static files, no network.
 
 ## Run
 
-Serve `game/` with any static server and open `game/index.html`, or open the file directly in desktop Chrome. Seeded screenshot states: `game/index.html#shot=cover` (also `decoy`, `night`, `codex`).
+Serve `game/` with any static server and open `index.html` in desktop Chrome (ES modules need http, not file://). Seeded screenshot states: `index.html#shot=cover` (also `decoy`, `night`, `codex`).
 
 Hand-in: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` writes `out/game/`, `out/screenshots/` and `out/dossier.json`.
 

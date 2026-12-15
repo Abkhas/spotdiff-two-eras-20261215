@@ -148,21 +148,13 @@ function drawBuildings(ctx, rect, era, street, pal, rng) {
         ctx.lineWidth = 1.4; ctx.stroke();
       }
     }
-    // Shop sign band + door + awning at street level.
+    // Shop sign band + door + awning at street level. The label itself is
+    // painted later as a foreground pill (drawShopSigns) so no plant,
+    // decoy, tram or passer-by can ever clip a shop name.
     ctx.fillStyle = pal.sign;
     ctx.fillRect(bx + 4, base - 50, bw - 8, 24);
     ctx.lineWidth = 2.2; ctx.strokeStyle = INK;
     ctx.strokeRect(bx + 4, base - 50, bw - 8, 24);
-    const shopName = street.shops[i][era === 'past' ? 0 : 1];
-    let shopSize = 13;
-    ctx.font = `900 ${shopSize}px system-ui, sans-serif`;
-    while (ctx.measureText(shopName).width > bw - 16 && shopSize > 8) {
-      shopSize -= 1;
-      ctx.font = `900 ${shopSize}px system-ui, sans-serif`;
-    }
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = era === 'future' && i % 2 ? '#ff8ac2' : pal.signText;
-    ctx.fillText(shopName, bx + bw / 2, base - 37);
     ctx.fillStyle = era === 'past' ? '#4a3620' : '#0e2a4a';
     ctx.fillRect(bx + bw * 0.38, base - 24, 24, 24);
     ctx.strokeRect(bx + bw * 0.38, base - 24, 24, 24);
@@ -225,11 +217,11 @@ function drawStreetLevel(ctx, rect, era, pal, rng) {
   }
 }
 
-function drawTram(ctx, rect, era, pal) {
+function drawTram(ctx, rect, era, pal, t = 0) {
   const w = rect.w * 0.42;
   const h = rect.h * 0.155;
   const x = rect.x + rect.w * 0.29;
-  const y = rect.y + rect.h * 0.8;
+  const y = rect.y + rect.h * 0.8 + Math.sin(t * 7) * 0.7; // idle sway on rails
   ctx.fillStyle = pal.tram;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
@@ -240,7 +232,28 @@ function drawTram(ctx, rect, era, pal) {
     ctx.fillStyle = era === 'past' ? '#ffe2a0' : '#bff2ff';
     ctx.beginPath(); ctx.roundRect(wx, y + 10, 30, h * 0.42, 5); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    // Passenger silhouettes: same riders, era hats, both centuries.
+    if (i !== 2) {
+      ctx.fillStyle = era === 'past' ? '#5d4030' : '#232338';
+      ctx.beginPath(); ctx.arc(wx + 15, y + 10 + h * 0.3, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(wx + 6, y + 10 + h * 0.38, 18, h * 0.16);
+      if (era === 'past') ctx.fillRect(wx + 5, y + 10 + h * 0.3 - 9, 20, 3.6);
+      else ctx.fillRect(wx + 8, y + 10 + h * 0.3 - 10, 14, 4.4);
+    }
   }
+  // Headlamp glow + route disc.
+  const lampGlow = ctx.createRadialGradient(x + w - 6, y + h * 0.52, 2, x + w - 6, y + h * 0.52, 30);
+  lampGlow.addColorStop(0, era === 'past' ? 'rgba(255,220,140,0.85)' : 'rgba(160,240,255,0.85)');
+  lampGlow.addColorStop(1, 'rgba(255,220,140,0)');
+  ctx.fillStyle = lampGlow;
+  ctx.beginPath(); ctx.arc(x + w - 6, y + h * 0.52, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 16, y + h * 0.82, 11, 0, Math.PI * 2);
+  ctx.fillStyle = era === 'past' ? '#f2d492' : '#37e6ff'; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.font = '900 13px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = INK;
+  ctx.fillText('7', x + 16, y + h * 0.82 + 1);
   ctx.font = '900 14px system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = era === 'past' ? '#f2d492' : '#ffffff';
@@ -258,6 +271,281 @@ function drawTram(ctx, rect, era, pal) {
   }
 }
 
+// Foreground shop labels: one opaque pill per building, text condensed
+// horizontally to fit the pill, so the full name always reads inside the
+// panel (WATCHMAKER, PHARMACY+, STREETWEAR…) whatever stands in front.
+function drawShopSigns(ctx, rect, era, street, pal) {
+  const base = rect.y + rect.h * 0.78;
+  let bx = rect.x;
+  street.heights.forEach((hgt, i) => {
+    const bw = rect.w * BUILDING_W[i];
+    const name = street.shops[i][era === 'past' ? 0 : 1];
+    const pw = bw - 8;
+    ctx.beginPath(); ctx.roundRect(bx + 4, base - 50, pw, 24, 5);
+    ctx.fillStyle = pal.sign; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = era === 'future' ? '#37e6ff' : INK; ctx.stroke();
+    ctx.font = '900 13.5px system-ui, sans-serif';
+    const tw = ctx.measureText(name).width;
+    const squeeze = Math.min(1, (pw - 10) / tw);
+    ctx.save();
+    ctx.translate(bx + bw / 2, base - 37.5);
+    ctx.scale(squeeze, 1);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = era === 'future' && i % 2 ? '#ff8ac2' : pal.signText;
+    ctx.fillText(name, 0, 0);
+    ctx.restore();
+    bx += bw;
+  });
+}
+
+// Dense street life, identical positions in both centuries: market stall,
+// kiosk crates, a crowd with bags and a dog, pigeons, string lights,
+// blade signs, rooftop mast. Only the skin (colours, goods, glyphs) is
+// era-true, so the pair stays near-identical and plants stay fair.
+function drawPerson(ctx, x, feetY, s, coat, hat, era, t, phase) {
+  const bob = Math.sin(t * 2.2 + phase) * 1.1;
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(x - 7 * s, feetY - 8 * s + bob);
+  ctx.quadraticCurveTo(x - 8 * s, feetY - 30 * s + bob, x, feetY - 32 * s + bob);
+  ctx.quadraticCurveTo(x + 8 * s, feetY - 30 * s + bob, x + 7 * s, feetY - 8 * s + bob);
+  ctx.closePath(); ctx.fill();
+  ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillRect(x - 6 * s, feetY - 9 * s, 4.6 * s, 9 * s);
+  ctx.fillRect(x + 1.6 * s, feetY - 9 * s, 4.6 * s, 9 * s);
+  ctx.beginPath(); ctx.arc(x, feetY - 38 * s + bob, 6.4 * s, 0, Math.PI * 2);
+  ctx.fillStyle = '#e8c9a0'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = hat;
+  if (era === 'past') { // bowler / flat cap brim
+    ctx.fillRect(x - 9 * s, feetY - 44 * s + bob, 18 * s, 3.4 * s);
+    ctx.beginPath(); ctx.arc(x, feetY - 44 * s + bob, 6 * s, Math.PI, 0); ctx.fill();
+  } else { // cap + headphones band
+    ctx.beginPath(); ctx.arc(x, feetY - 41 * s + bob, 6.8 * s, Math.PI, 0); ctx.fill();
+    ctx.fillRect(x + 4 * s, feetY - 43 * s + bob, 8 * s, 3 * s);
+  }
+  // Shopping bag in one hand.
+  ctx.fillStyle = era === 'past' ? '#c2a87e' : '#ffd23e';
+  ctx.fillRect(x + 8 * s, feetY - 22 * s + bob, 8 * s, 10 * s);
+  ctx.lineWidth = 1.6; ctx.strokeStyle = INK;
+  ctx.strokeRect(x + 8 * s, feetY - 22 * s + bob, 8 * s, 10 * s);
+}
+
+function drawStreetLife(ctx, rect, era, street, pal, t) {
+  const past = era === 'past';
+  const base = rect.y + rect.h * 0.78;
+  const rng = mulberry32(street.seed + 4242);
+  const coats = past
+    ? ['#5d4030', '#44503c', '#6e3a34', '#3c4458', '#71563a', '#54423a']
+    : ['#ff2d95', '#123a9e', '#0e7a6e', '#7c4dff', '#e85d1e', '#232338'];
+  // String lights sagging across the facades, bulbs era-coloured.
+  for (const [fy, sag] of [[0.315, 20], [0.42, 15]]) {
+    const y0 = rect.y + rect.h * fy;
+    ctx.strokeStyle = past ? 'rgba(60,40,24,0.7)' : 'rgba(160,230,255,0.65)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 4, y0);
+    ctx.quadraticCurveTo(rect.x + rect.w / 2, y0 + sag * 2, rect.x + rect.w - 4, y0);
+    ctx.stroke();
+    for (let i = 0; i <= 14; i++) {
+      const f = i / 14;
+      const bx2 = rect.x + 4 + f * (rect.w - 8);
+      const by2 = y0 + sag * 2 * 2 * f * (1 - f) + 4;
+      const flicker = 0.75 + 0.25 * Math.sin(t * 3 + i * 1.7);
+      ctx.beginPath(); ctx.arc(bx2, by2, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = past ? `rgba(255,202,106,${flicker})`
+        : ['#ff2d95', '#37e6ff', '#ffd23e'][i % 3];
+      ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = INK; ctx.stroke();
+    }
+  }
+  // Rooftop mast + pigeons on the fourth roof, same silhouette both eras:
+  // a telegraph pole in 1926, a 5G mast in 2026.
+  let bx = rect.x;
+  const roofs = street.heights.map((hgt, i) => {
+    const bw = rect.w * BUILDING_W[i];
+    const top = base - (hgt / 100) * rect.h * 0.72;
+    const r = { x: bx, bw, top };
+    bx += bw;
+    return r;
+  });
+  const mast = roofs[3];
+  const mx = mast.x + mast.bw * 0.3;
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(mx, mast.top - 8); ctx.lineTo(mx, mast.top - 52); ctx.stroke();
+  ctx.lineWidth = 2.6;
+  for (const dy of [-52, -42]) {
+    ctx.beginPath(); ctx.moveTo(mx - 17, mast.top + dy); ctx.lineTo(mx + 17, mast.top + dy); ctx.stroke();
+  }
+  if (!past) {
+    ctx.fillStyle = '#37e6ff';
+    ctx.fillRect(mx - 5, mast.top - 64, 10, 14);
+    ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.strokeRect(mx - 5, mast.top - 64, 10, 14);
+    ctx.beginPath(); ctx.arc(mx, mast.top - 68, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = Math.sin(t * 4) > 0 ? '#ff2d55' : '#7a1020'; ctx.fill();
+  }
+  // Chimney smoke (1926 coal) / kitchen steam (2026), drifting with t.
+  const chim = roofs[1];
+  for (let i = 0; i < 4; i++) {
+    const f = ((t * 0.14 + i * 0.25) % 1);
+    ctx.beginPath();
+    ctx.arc(chim.x + chim.bw * 0.68 + 6 + f * 20, chim.top - 30 - f * 34, 5 + f * 8, 0, Math.PI * 2);
+    ctx.fillStyle = past ? `rgba(240,230,210,${0.5 - f * 0.38})` : `rgba(220,240,255,${0.42 - f * 0.32})`;
+    ctx.fill();
+  }
+  // Pigeons in a row on the second roof slab.
+  for (let i = 0; i < 5; i++) {
+    const px = roofs[1].x + 14 + i * 15;
+    const py = roofs[1].top - 13 + Math.sin(t * 5 + i * 2) * 0.8;
+    ctx.fillStyle = past ? '#6e6258' : '#4a5a7a';
+    ctx.beginPath(); ctx.ellipse(px, py, 6, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + 5.4, py - 3.6, 2.8, 0, Math.PI * 2); ctx.fill();
+  }
+  // Blade signs jutting from two facades.
+  const blades = past ? [['TEA', 0], ['INN', 2]] : [['24H', 0], ['QR→', 2]];
+  for (const [glyph, bi] of blades) {
+    const r = roofs[bi];
+    const sx = r.x + r.bw - 4;
+    const sy = base - 158;
+    ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx + 30, sy - 16); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(sx + 6, sy - 14, 38, 26, 5);
+    ctx.fillStyle = past ? '#4a3620' : '#101018'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = past ? '#f2d492' : '#ff2d95'; ctx.stroke();
+    ctx.font = '900 13px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = past ? '#f2d492' : '#ff8ac2';
+    ctx.fillText(glyph, sx + 25, sy);
+  }
+  // Window boxes (1926 flowers) / AC units (2026) under fixed windows.
+  for (const [bi, col, row] of [[0, 1, 1], [2, 0, 0], [4, 2, 1], [3, 1, 0]]) {
+    const r = roofs[bi];
+    const wx = r.x + 12 + col * ((r.bw - 24) / 3);
+    const wy = r.top + 16 + row * 46 + 30;
+    if (wy > base - 56) continue;
+    ctx.fillStyle = past ? '#7d4a32' : '#c8ccd8';
+    ctx.fillRect(wx - 2, wy, 24, 9);
+    ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.strokeRect(wx - 2, wy, 24, 9);
+    if (past) {
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.arc(wx + 3 + i * 6, wy - 1, 3, 0, Math.PI * 2);
+        ctx.fillStyle = ['#c2504a', '#e8a91c', '#d97b9e'][i % 3]; ctx.fill();
+      }
+    } else {
+      ctx.strokeStyle = '#6e7686'; ctx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.moveTo(wx + 2, wy + 2.4 + i * 2.6); ctx.lineTo(wx + 18, wy + 2.4 + i * 2.6); ctx.stroke();
+      }
+    }
+  }
+  // Market stall, left foreground: striped canopy, crates of goods, vendor.
+  const stallX = rect.x + rect.w * 0.015;
+  const stallW = rect.w * 0.21;
+  const counterY = base + 26;
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  for (const fx of [0.06, 0.94]) {
+    ctx.beginPath();
+    ctx.moveTo(stallX + stallW * fx, counterY + 16);
+    ctx.lineTo(stallX + stallW * fx, base - 34);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(stallX + (stallW / 6) * i, base - 34);
+    ctx.lineTo(stallX + (stallW / 6) * (i + 1), base - 34);
+    ctx.lineTo(stallX + (stallW / 6) * (i + 1) - 4, base - 16);
+    ctx.lineTo(stallX + (stallW / 6) * i + 4, base - 16);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 ? (past ? '#f2e3c2' : '#ffffff') : (past ? '#a33b32' : '#ff2d95');
+    ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  drawPerson(ctx, stallX + stallW * 0.5, counterY + 4, 0.92, coats[1], past ? '#3a2a20' : '#101018', era, t, 1.3);
+  ctx.fillStyle = past ? '#8a5a2b' : '#232338';
+  ctx.fillRect(stallX, counterY, stallW, 18);
+  ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.strokeRect(stallX, counterY, stallW, 18);
+  const goods = past ? ['#d97b2e', '#a33b32', '#7d8b5a'] : ['#ffd23e', '#ff2d95', '#37e6ff'];
+  for (let c = 0; c < 3; c++) {
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(stallX + 12 + c * (stallW / 3) + (i % 3) * 11, counterY - 3 - Math.floor(i / 3) * 8, 5.6, 0, Math.PI * 2);
+      ctx.fillStyle = goods[c]; ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = INK; ctx.stroke();
+    }
+  }
+  // Right foreground: crate stack, barrels, a leaning bicycle / e-bike.
+  const crateX = rect.x + rect.w * 0.845;
+  for (const [dx, dy, s] of [[0, 0, 30], [32, 0, 26], [14, -27, 27]]) {
+    ctx.fillStyle = past ? '#9c7050' : '#3a3a5c';
+    ctx.fillRect(crateX + dx, base + 44 - s + dy, s, s);
+    ctx.lineWidth = 2; ctx.strokeStyle = INK;
+    ctx.strokeRect(crateX + dx, base + 44 - s + dy, s, s);
+    ctx.beginPath();
+    ctx.moveTo(crateX + dx, base + 44 - s + dy); ctx.lineTo(crateX + dx + s, base + 44 + dy);
+    ctx.moveTo(crateX + dx + s, base + 44 - s + dy); ctx.lineTo(crateX + dx, base + 44 + dy);
+    ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  for (const fx of [0.775, 0.81]) {
+    const bx3 = rect.x + rect.w * fx;
+    ctx.fillStyle = past ? '#7d4a32' : '#123a6e';
+    ctx.beginPath(); ctx.roundRect(bx3, base + 12, 20, 32, 6); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.strokeStyle = past ? '#e8d9ae' : '#37e6ff'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(bx3 + 1, base + 22); ctx.lineTo(bx3 + 19, base + 22); ctx.stroke();
+  }
+  const bikeX = rect.x + rect.w * 0.735;
+  const bikeY = base + 46;
+  ctx.strokeStyle = past ? '#3a2a18' : '#37e6ff'; ctx.lineWidth = 2.6;
+  for (const dx of [-17, 17]) {
+    ctx.beginPath(); ctx.arc(bikeX + dx, bikeY - 11, 11, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(bikeX - 17, bikeY - 11); ctx.lineTo(bikeX - 2, bikeY - 26);
+  ctx.lineTo(bikeX + 13, bikeY - 26); ctx.lineTo(bikeX + 17, bikeY - 11);
+  ctx.moveTo(bikeX - 2, bikeY - 26); ctx.lineTo(bikeX + 2, bikeY - 11);
+  ctx.lineTo(bikeX - 17, bikeY - 11);
+  ctx.stroke();
+  // The crowd: same walkers both centuries, clear of the tram and signs.
+  const crowd = [[0.252, 1.0], [0.728, 0.95], [0.955, 0.88]];
+  crowd.forEach(([f, s], i) => {
+    drawPerson(ctx, rect.x + rect.w * f, base + 30, s, coats[(i + 2) % coats.length],
+      past ? '#2c2018' : '#101018', era, t, i * 1.9 + rng() * 0.4);
+  });
+  // A child holding the left walker's hand, clear of the tram's label.
+  drawPerson(ctx, rect.x + rect.w * 0.278, base + 30, 0.58, coats[4], past ? '#6e3a34' : '#ffd23e', era, t, 4.1);
+  const dogX = rect.x + rect.w * 0.925;
+  const dogY = base + 44;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(rect.x + rect.w * 0.955 - 8, base + 12);
+  ctx.quadraticCurveTo(dogX + 8, dogY - 22, dogX + 12, dogY - 13);
+  ctx.stroke();
+  ctx.fillStyle = past ? '#8a6a4a' : '#5a4a3a';
+  ctx.beginPath(); ctx.ellipse(dogX, dogY - 10, 15, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 1.8; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.arc(dogX + 15, dogY - 16, 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(dogX + 12, dogY - 21); ctx.lineTo(dogX + 9, dogY - 27); ctx.lineTo(dogX + 16, dogY - 22); ctx.closePath(); ctx.fill();
+  for (const dx of [-10, -3, 7, 12]) ctx.fillRect(dogX + dx, dogY - 5, 3.6, 6);
+  ctx.beginPath();
+  ctx.moveTo(dogX - 14, dogY - 13);
+  ctx.quadraticCurveTo(dogX - 22, dogY - 20 + Math.sin(t * 6) * 2.4, dogX - 20, dogY - 24);
+  ctx.lineWidth = 3; ctx.strokeStyle = past ? '#8a6a4a' : '#5a4a3a'; ctx.stroke();
+  // Pigeons pecking the road, puddle shine in 2026 / worn cobbles in 1926.
+  for (const [f, ph] of [[0.12, 0], [0.17, 2.2], [0.8, 4.0]]) {
+    const px = rect.x + rect.w * f;
+    const py = base + 66 + Math.sin(t * 7 + ph) * 1.2;
+    ctx.fillStyle = past ? '#7a6e60' : '#5a6e96';
+    ctx.beginPath(); ctx.ellipse(px, py, 7.4, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + 6.6, py - 4 + Math.max(0, Math.sin(t * 3 + ph)) * 3, 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(rect.x + rect.w * 0.16, base + 82, 52, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = past ? 'rgba(246,232,196,0.35)' : 'rgba(55,230,255,0.4)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(rect.x + rect.w * 0.85, base + 84, 44, 6.4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = past ? 'rgba(246,232,196,0.3)' : 'rgba(255,45,150,0.38)';
+  ctx.fill();
+}
+
 function drawFoundRing(ctx, x, y, order, t) {
   const r = 34 + Math.sin(t * 3 + order) * 1.6;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -273,16 +561,47 @@ function drawFoundRing(ctx, x, y, order, t) {
   ctx.fillText(String(order), x + r * 0.72, y - r * 0.72 + 1);
 }
 
-function drawBurnedMark(ctx, x, y) {
-  ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2);
-  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2);
-  ctx.lineWidth = 3; ctx.strokeStyle = '#c2261b'; ctx.stroke();
-  ctx.strokeStyle = '#c2261b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x - 15, y - 15); ctx.lineTo(x + 15, y + 15);
-  ctx.moveTo(x + 15, y - 15); ctx.lineTo(x - 15, y + 15);
-  ctx.stroke();
+// A burned decoy must never read as a found plant: no ring at all.
+// The object is greyed out, slashed corner to corner, and stamped with a
+// tilted DECOY pill naming the accusations it cost. Found = green ring
+// with a number; burned = grey + slash + stamp. Opposite shapes.
+function drawBurnedMark(ctx, rect, x, y, cost = 1) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, 33, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(96,96,104,0.58)'; ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(40,40,48,0.85)';
+  ctx.setLineDash([7, 6]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.moveTo(x - 27, y + 27); ctx.lineTo(x + 27, y - 27); ctx.stroke();
+  ctx.strokeStyle = '#c2261b'; ctx.lineWidth = 6.4;
+  ctx.beginPath(); ctx.moveTo(x - 27, y + 27); ctx.lineTo(x + 27, y - 27); ctx.stroke();
+  // The stamp, clamped inside the panel so edge decoys still read, and
+  // flipped above the object when below would cover a shop label.
+  const sx = Math.max(rect.x + 47, Math.min(rect.x + rect.w - 47, x));
+  const signBandY = rect.y + rect.h * 0.78 - 50;
+  const sy = y + 44 > signBandY && y < signBandY + 30 ? y - 42 : y + 30;
+  ctx.translate(sx, sy);
+  ctx.rotate(-0.1);
+  ctx.beginPath(); ctx.roundRect(-45, -13, 90, 26, 6);
+  ctx.fillStyle = '#2a2a32'; ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = '#ff5a4a'; ctx.stroke();
+  ctx.font = '900 14.5px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(`✕ DECOY −${cost}`, 0, 1);
+  ctx.restore();
+}
+
+function drawHintPill(ctx, x, y, label) {
+  ctx.font = '900 13px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 22;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 13, w, 26, 13);
+  ctx.fillStyle = '#ffd23e'; ctx.fill();
+  ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = INK;
+  ctx.fillText(label, x, y + 1);
 }
 
 export function drawPanel(ctx, rect, era, game, t) {
@@ -295,19 +614,49 @@ export function drawPanel(ctx, rect, era, game, t) {
   drawSkyline(ctx, rect, era, pal);
   drawBuildings(ctx, rect, era, street, pal, rng);
   drawStreetLevel(ctx, rect, era, pal, rng);
-  drawTram(ctx, rect, era, pal);
+  drawTram(ctx, rect, era, pal, t);
+  drawStreetLife(ctx, rect, era, street, pal, t);
   // Decoys first (honest in both panels), then plants on their wrong side.
   for (const item of game.layout.items) {
     if (item.type !== 'decoy') continue;
     const p = slotPoint(rect, item.slot.nx, item.slot.ny);
-    drawDecoyObject(ctx, item, era, p.x, p.y);
-    if (item.burned) drawBurnedMark(ctx, p.x, p.y);
+    drawDecoyObject(ctx, item, era, p.x, p.y, t);
   }
   for (const item of game.layout.items) {
     if (item.type !== 'plant') continue;
     const p = slotPoint(rect, item.slot.nx, item.slot.ny);
     if (item.wrongEra === era) drawPlantObject(ctx, item, p.x, p.y, t);
-    if (item.found) drawFoundRing(ctx, p.x, p.y, item.foundOrder, t);
+  }
+  // Burned-decoy stamps, then shop labels over everything street-level
+  // (a grey wash on the sign band can never eat a label), then the green
+  // found rings over the labels.
+  for (const item of game.layout.items) {
+    if (item.type !== 'decoy' || !item.burned) continue;
+    const p = slotPoint(rect, item.slot.nx, item.slot.ny);
+    drawBurnedMark(ctx, rect, p.x, p.y, item.burnCost || 1);
+  }
+  drawShopSigns(ctx, rect, era, street, pal);
+  for (const item of game.layout.items) {
+    if (item.type !== 'plant' || !item.found) continue;
+    const p = slotPoint(rect, item.slot.nx, item.slot.ny);
+    drawFoundRing(ctx, p.x, p.y, item.foundOrder, t);
+  }
+  // Sparkle burst where the last plant was caught (feel, not information).
+  if (game.fx) {
+    for (const fx of game.fx) {
+      if (fx.era !== era) continue;
+      const age = t - fx.t0;
+      if (age < 0 || age > 0.9) continue;
+      const p = slotPoint(rect, fx.nx, fx.ny);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + age * 2;
+        const d = 14 + age * 52;
+        ctx.beginPath();
+        ctx.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 3.4 - age * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,210,62,${1 - age})`;
+        ctx.fill();
+      }
+    }
   }
   // Hint overlays: quadrant wash or an exact pulsing ring.
   if (game.hint && game.hint.era === era) {
@@ -319,10 +668,16 @@ export function drawPanel(ctx, rect, era, game, t) {
       ctx.lineWidth = 4; ctx.strokeStyle = '#ffd23e';
       ctx.setLineDash([12, 8]); ctx.strokeRect(qx + 3, qy + 3, rect.w / 2 - 6, rect.h / 2 - 6);
       ctx.setLineDash([]);
+      drawHintPill(ctx, qx + rect.w / 4, qy + 24,
+        `HINT QUADRANT −${game.hint.price || 20} SCORE`);
     } else {
+      // Exact hint: dashed gold ring + price pill — never the solid green
+      // found ring, so a bought hint can't be mistaken for a catch.
       const p = slotPoint(rect, game.hint.nx, game.hint.ny);
-      ctx.beginPath(); ctx.arc(p.x, p.y, 40 + Math.sin(t * 5) * 4, 0, Math.PI * 2);
-      ctx.lineWidth = 5; ctx.strokeStyle = '#ffd23e'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 42 + Math.sin(t * 5) * 4, 0, Math.PI * 2);
+      ctx.lineWidth = 5; ctx.strokeStyle = '#ffd23e';
+      ctx.setLineDash([10, 7]); ctx.stroke(); ctx.setLineDash([]);
+      drawHintPill(ctx, p.x, p.y - 58, `HINT −${game.hint.price || 75} SCORE`);
     }
   }
   // Keyboard crosshair.

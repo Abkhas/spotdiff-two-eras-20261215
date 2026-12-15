@@ -61,12 +61,27 @@ export function drawAnachronist(ctx, x, y, s = 1) {
 export function drawTopBar(ctx, game) {
   ctx.fillStyle = '#17101f';
   ctx.fillRect(TOP_BAR.x, TOP_BAR.y, TOP_BAR.w, TOP_BAR.h);
-  text(ctx, 'TWO ERAS, ONE STREET', 12, 17, 19, PAPER, 'left');
-  text(ctx, `SCORE ${game.score} · STREET ${game.streetIndex + 1}/10 · ${STREETS[game.streetIndex].name}`,
-    12, 40, 12.5, GOLD, 'left');
-  // The giant counter the first criterion asks for.
-  const counter = `${plantsRemain(game)} PLANTS REMAIN · ${game.accusations} ACCUSATIONS LEFT · ${game.decoysBurned} DECOY${game.decoysBurned === 1 ? '' : 'S'} BURNED`;
-  fitText(ctx, counter, 512, 27, 520, 27, '#ffffff');
+  text(ctx, 'TWO ERAS, ONE STREET', 12, 17, 18, PAPER, 'left');
+  text(ctx, `SCORE ${game.score} · ST ${game.streetIndex + 1}/10 · ${STREETS[game.streetIndex].name}`,
+    12, 41, 12, GOLD, 'left');
+  // The giant remain counter, then the ledger that proves it: every
+  // accusation spent or refunded, so the arithmetic checks itself.
+  // 9 − found calls − decoy burns − misses + 3x refunds = accusations left.
+  const remain = plantsRemain(game);
+  ctx.font = '900 37px system-ui, sans-serif';
+  const numW = ctx.measureText(String(remain)).width;
+  ctx.font = '900 27px system-ui, sans-serif';
+  const wordW = ctx.measureText(' PLANTS REMAIN').width;
+  const startX = 524 - (numW + wordW) / 2;
+  text(ctx, String(remain), startX, 20, 37, GOLD, 'left');
+  text(ctx, ' PLANTS REMAIN', startX + numW, 22, 27, '#ffffff', 'left');
+  const led = game.ledger || { plantCalls: game.foundCount, decoyBurn: game.decoysBurned, missBurn: 0, refunds: 0 };
+  const parts = [`FOUND ${game.foundCount}/${plantsTotal(game)}`, `9 −${led.plantCalls} CALLS`];
+  if (led.decoyBurn) parts.push(`−${led.decoyBurn} DECOY`);
+  if (led.missBurn) parts.push(`−${led.missBurn} MISS`);
+  if (led.refunds) parts.push(`+${led.refunds} REFUND`);
+  parts.push(`= ${game.accusations} ACC LEFT`);
+  fitText(ctx, parts.join(' '), 524, 44, 528, 14.5, CYAN);
   // Rival chip + escape meter.
   panelBox(ctx, 796, 5, 220, 44, '#241430', PINK, 9);
   drawAnachronist(ctx, 822, 30, 0.72);

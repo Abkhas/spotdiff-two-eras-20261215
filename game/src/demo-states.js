@@ -25,9 +25,18 @@ function markFound(game, count) {
 
 function burnDecoys(game, count) {
   const decoys = game.layout.items.filter((i) => i.type === 'decoy');
-  for (let i = 0; i < count; i++) decoys[i].burned = true;
+  for (let i = 0; i < count; i++) {
+    decoys[i].burned = true;
+    decoys[i].burnCost = 1;
+  }
   game.decoysBurned = count;
   return decoys[0];
+}
+
+// Freeze the accusation ledger so the top-bar equation proves itself:
+// 9 − plantCalls − decoyBurn − missBurn + refunds = accusations left.
+function setLedger(game, plantCalls, decoyBurn, refunds) {
+  game.ledger = { plantCalls, decoyBurn, missBurn: 0, refunds };
 }
 
 function addEarlierCodex(game, total) {
@@ -49,6 +58,7 @@ export function applyDemoState(game, name) {
     burnDecoys(game, 1);
     addEarlierCodex(game, 7);
     game.accusations = 6;
+    setLedger(game, 3, 1, 1);
     game.stake = 3;
     game.score = 600;
     game.escape = 28;
@@ -64,6 +74,7 @@ export function applyDemoState(game, name) {
     const decoy = burnDecoys(game, 2);
     addEarlierCodex(game, 5);
     game.accusations = 5;
+    setLedger(game, 2, 2, 0);
     game.stake = 1;
     game.score = 200;
     game.escape = 41;
@@ -83,12 +94,20 @@ export function applyDemoState(game, name) {
     burnDecoys(game, 1);
     addEarlierCodex(game, 11);
     game.accusations = 4;
+    setLedger(game, 5, 1, 1);
     game.stake = 3;
+    // Score is after buying the exact hint shown: 1525 − 75 (codex half).
     game.score = 1450;
+    const hidden = game.layout.items.find((i) => i.type === 'plant' && !i.found);
+    game.hint = {
+      kind: 'exact', era: hidden.wrongEra, price: 75,
+      nx: hidden.slot.nx, ny: hidden.slot.ny,
+    };
     game.escape = 57;
     game.streetClock = 161;
     game.message = 'HE PLANTED ANOTHER — 7 BECAME 8 PLANTS. STAKE 3x, CALL TRUE, OR HE WALKS';
-    game.stamp = { text: 'HE PLANTED ANOTHER!', colour: '#7c2d8e', until: 1e9 };
+    // No centre stamp here: the headline carries it, and the exact-hint
+    // ring + price pill must stay readable in this state.
   } else if (name === 'codex') {
     // Theatre Alley behind the campaign map + codex of earned tells.
     startStreet(game, 4);
@@ -98,6 +117,7 @@ export function applyDemoState(game, name) {
     burnDecoys(game, 1);
     addEarlierCodex(game, 9);
     game.accusations = 6;
+    setLedger(game, 3, 1, 1);
     game.stake = 2;
     game.score = 1250;
     game.escape = 35;

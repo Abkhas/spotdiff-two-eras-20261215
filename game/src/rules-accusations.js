@@ -23,6 +23,10 @@ export function createCampaign() {
     accusations: ACCUSATIONS_PER_STREET,
     stake: 1,
     decoysBurned: 0,
+    // The accusation ledger the top bar prints: 9 − plantCalls
+    // − decoyBurn − missBurn + refunds always equals accusations left.
+    ledger: { plantCalls: 0, decoyBurn: 0, missBurn: 0, refunds: 0 },
+    fx: [], // sparkle bursts { era, nx, ny, t0 } where plants were caught
     foundCount: 0,
     plantedExtra: 0,
     score: 0,
@@ -66,6 +70,8 @@ export function startStreet(game, index) {
   game.accusations = ACCUSATIONS_PER_STREET;
   game.stake = 1;
   game.decoysBurned = 0;
+  game.ledger = { plantCalls: 0, decoyBurn: 0, missBurn: 0, refunds: 0 };
+  game.fx = [];
   game.foundCount = 0;
   game.plantedExtra = 0;
   game.hint = null;
@@ -158,9 +164,12 @@ export function accuse(game, era, nx, ny, now) {
     const gained = SCORE_PER_PLANT * game.stake;
     game.score += gained;
     game.accusations -= 1;
+    game.ledger.plantCalls += 1;
+    game.fx.push({ era, nx: item.slot.nx, ny: item.slot.ny, t0: now });
     let refund = '';
     if (game.stake === 3) {
       game.accusations += 1;
+      game.ledger.refunds += 1;
       refund = ' 3x REFUND: +1 accusation.';
     }
     game.message = `PLANT ${game.foundCount}/${plantsTotal(game)} — ${item.name} (+${gained}).${refund} ${plantsRemain(game)} remain.`;
@@ -174,6 +183,8 @@ export function accuse(game, era, nx, ny, now) {
   game.accusations -= burned;
   if (item && item.type === 'decoy') {
     item.burned = true;
+    item.burnCost = burned;
+    game.ledger.decoyBurn += burned;
     game.decoysBurned += 1;
     game.escape = Math.min(100, game.escape + 4);
     game.message = `DECOY BURNED — ${item.name}. ${item.why} Burned ${burned} accusation${burned > 1 ? 's' : ''}.`;
@@ -184,6 +195,7 @@ export function accuse(game, era, nx, ny, now) {
     }
     return 'decoy';
   }
+  game.ledger.missBurn += burned;
   game.escape = Math.min(100, game.escape + 3);
   game.message = `EMPTY AIR — no plant there. Burned ${burned} accusation${burned > 1 ? 's' : ''}. Blind calls are negative-EV.`;
   game.stamp = { text: `MISS −${burned}`, colour: '#c2261b', until: now + 1.4 };
@@ -206,13 +218,13 @@ export function buyHint(game, kind) {
   game.score -= price;
   if (kind === 'quadrant') {
     game.hint = {
-      kind, era: target.wrongEra,
+      kind, era: target.wrongEra, price,
       qx: target.slot.nx >= 50 ? 1 : 0,
       qy: target.slot.ny >= 50 ? 1 : 0,
     };
     game.message = `QUADRANT HINT −${price}: a plant hides in the lit quarter of the ${target.wrongEra === 'past' ? '1926' : '2026'} panel.`;
   } else {
-    game.hint = { kind, era: target.wrongEra, nx: target.slot.nx, ny: target.slot.ny };
+    game.hint = { kind, era: target.wrongEra, price, nx: target.slot.nx, ny: target.slot.ny };
     game.message = `EXACT HINT −${price}: the ring is a plant. Stake 3x and call it.`;
   }
   return 'hint';
